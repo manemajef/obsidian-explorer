@@ -24,11 +24,11 @@ export function useExplorerState(model: ExplorerModel) {
       buildExplorerListing({
         files: sourceFiles,
         settings,
-        sourcePath: model.sourcePath,
+        sourcePath: model.location.file?.path ?? "",
         query: "",
         sortBy: settings.sortBy,
       }),
-    [sourceFiles, settings, model.sourcePath, settings.sortBy],
+    [sourceFiles, settings, model.location.file, settings.sortBy],
   );
   const search = useSearchState(model);
   const paginationKind: PaginationKind = search.mode
@@ -120,7 +120,7 @@ function useSearchState(model: ExplorerModel) {
       buildExplorerListing({
         files: allFiles ?? [],
         settings: model.settings,
-        sourcePath: model.sourcePath,
+        sourcePath: model.location.file?.path ?? "",
         query: debouncedQuery,
         sortBy: "edited",
       }),

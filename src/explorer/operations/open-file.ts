@@ -15,7 +15,10 @@ export async function openFile(input: {
   request?: OpenFileRequest;
 }): Promise<void> {
   const presentation = resolveFilePresentation({
-    isFolderNote: isFolderNote(input.file),
+    isFolderNote: isFolderNote(
+      input.file,
+      input.app.metadataCache.getFileCache(input.file),
+    ),
     forceReadingMode: input.settings.forceReadingMode,
     request: input.request,
   });

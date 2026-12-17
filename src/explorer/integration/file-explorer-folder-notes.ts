@@ -104,7 +104,7 @@ function markAllNativeFolderNoteItems(app: App, doc: Document): void {
   const current = new Set<HTMLElement>();
 
   for (const file of app.vault.getMarkdownFiles()) {
-    if (!isFolderNote(file)) continue;
+    if (!isFolderNote(file, app.metadataCache.getFileCache(file))) continue;
     for (const item of markNativeFolderNotePath(app, doc, file.path)) {
       current.add(item);
     }

@@ -26,7 +26,11 @@ export function registerFolderDataSync(
 
   plugin.registerEvent(
     plugin.app.vault.on("create", (file) => {
-      if (file instanceof TFile && file.parent && isFolderNote(file)) {
+      if (
+        file instanceof TFile &&
+        file.parent &&
+        isFolderNote(file, plugin.app.metadataCache.getFileCache(file))
+      ) {
         store.delete(file.parent.path);
       }
     }),

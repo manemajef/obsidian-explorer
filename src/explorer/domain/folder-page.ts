@@ -38,10 +38,20 @@ export type RemovedMarkdownBacking = {
 
 export function resolveFolderPageBacking<TFile>(input: {
   existing: TFile | null;
+  /** A same-named note without an Explorer block occupies the path. */
+  plainNote?: boolean;
   missingBehavior: MissingFolderNoteBehavior;
   intent: FolderPageOpenIntent;
 }): FolderPageBackingPlan<TFile> {
   if (input.existing) return { kind: "markdown", file: input.existing };
+
+  // A plain note is the user's own note, not a folder page: show the folder's
+  // contents and only add an Explorer block when the user explicitly asks.
+  if (input.plainNote) {
+    return input.intent === "save"
+      ? { kind: "create-markdown" }
+      : { kind: "file-free" };
+  }
 
   if (shouldCreateMarkdown(input.missingBehavior, input.intent)) {
     return { kind: "create-markdown" };

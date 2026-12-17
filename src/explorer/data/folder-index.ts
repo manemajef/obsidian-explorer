@@ -61,7 +61,10 @@ export class FolderIndex {
     this.folderNotes = [];
 
     for (const child of this.folder.children) {
-      if (child instanceof TFile && shouldIndexFile(child)) {
+      if (
+        child instanceof TFile &&
+        shouldIndexFile(child, this.app.metadataCache.getFileCache(child))
+      ) {
         const fileNode = new ExplorerFileNode(this.app, child);
         this.children.push(fileNode);
         this.files.push(fileNode);
@@ -138,7 +141,7 @@ export class FolderIndex {
     includeFolderNotes: boolean,
   ): boolean {
     return (
-      shouldIndexFile(file) ||
+      shouldIndexFile(file, this.app.metadataCache.getFileCache(file)) ||
       (includeFolderNotes && this.isNestedFolderNote(file))
     );
   }

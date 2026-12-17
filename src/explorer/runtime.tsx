@@ -192,7 +192,7 @@ export async function mountExplorer(input: ExplorerMount): Promise<() => void> {
     const sourceFile = model.location.file;
     const isMarkdownBacking =
       sourceFile !== null &&
-      (isFolderNote(sourceFile) ||
+      (isFolderNote(sourceFile, app.metadataCache.getFileCache(sourceFile)) ||
         (model.folder.isRoot() &&
           sourceFile.path === resolveHomePagePath(app, pluginSettings)));
     const backingAction = isMarkdownBacking

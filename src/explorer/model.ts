@@ -63,7 +63,9 @@ export async function buildExplorerModel(input: {
     location: {
       folder,
       path: sourcePath,
-      file: sourceFile instanceof TFile ? sourceFile : null,
+      // A file-free page only borrows the conventional note path for link
+      // context; a plain same-named note there is not the page's source.
+      file: !sourceFolder && sourceFile instanceof TFile ? sourceFile : null,
     },
     folder,
     settings,

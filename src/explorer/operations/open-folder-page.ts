@@ -7,7 +7,7 @@ import { markNavigationPending } from "../data/navigation-pending";
 import { type OpenFolderRequest } from "../domain/folder-page";
 import {
   createFolderNoteFile,
-  getFolderNoteForFolder,
+  findFolderNoteForFolder,
 } from "../vault/folder-note-file";
 import {
   executeOpenFolderPage,
@@ -35,7 +35,7 @@ export async function openFolderPage(
       openHomepage: async (homepageSourcePath, newLeaf) => {
         await openHomePage(app, settings, homepageSourcePath, newLeaf);
       },
-      findMarkdown: (target) => getFolderNoteForFolder(app, target),
+      findMarkdown: (target) => findFolderNoteForFolder(app, target),
       createMarkdown: async (target) => {
         if (
           !(await confirmFolderNoteCreation(

@@ -1,6 +1,6 @@
 import { TFile } from "obsidian";
 import { BlockSettings, DisplayedNotes } from "../settings";
-import { isFolderNote } from "./folder-note";
+import { isFolderNote, type FolderNoteCacheHint } from "./folder-note";
 
 const DEFAULT_DISPLAY_EXTENSIONS = [
   "md",
@@ -45,8 +45,11 @@ export function buildExplorerListing<T extends ExplorerListingFile>(input: {
   return queriedFiles;
 }
 
-export function shouldIndexFile(file: TFile): boolean {
-  return !isFolderNote(file);
+export function shouldIndexFile(
+  file: TFile,
+  cache: FolderNoteCacheHint,
+): boolean {
+  return !isFolderNote(file, cache);
 }
 
 export function filterDisplayedFiles<T extends ExplorerListingFile>(

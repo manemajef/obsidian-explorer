@@ -6,6 +6,7 @@ import {
 } from "../src/explorer/domain/folder-page";
 import {
   executeOpenFolderPage,
+  type FolderNoteLookup,
   type MarkdownFolderPagePresentation,
 } from "../src/explorer/domain/folder-page-opening";
 import type { MissingFolderNoteBehavior } from "../src/explorer/settings";
@@ -104,6 +105,7 @@ type RecordedOpen =
 
 function createOpenRecorder(input: {
   existing?: string | null;
+  plainNote?: string;
   created?: string | null;
 }) {
   const opens: RecordedOpen[] = [];
@@ -118,7 +120,15 @@ function createOpenRecorder(input: {
       openHomepage: async (sourcePath: string, newLeaf: boolean) => {
         opens.push({ kind: "homepage", sourcePath, newLeaf });
       },
-      findMarkdown: () => input.existing ?? null,
+      findMarkdown: async (): Promise<FolderNoteLookup<string>> => {
+        if (input.existing) {
+          return { kind: "folder-note", file: input.existing };
+        }
+        if (input.plainNote) {
+          return { kind: "plain-note", file: input.plainNote };
+        }
+        return { kind: "missing" };
+      },
       createMarkdown: async () => {
         createCount += 1;
         return input.created ?? null;
@@ -306,5 +316,40 @@ describe("folder page opening orchestration", () => {
     expect(recorder.opens).toEqual([
       { kind: "file-free", folder: "Projects", newLeaf: true },
     ]);
+  });
+});
+
+describe("same-named notes without an Explorer block", () => {
+  it.each<MissingFolderNoteBehavior>(["manual", "smart", "create"])(
+    "opens the folder's contents instead of the plain note under %s",
+    async (missingBehavior) => {
+      const recorder = createOpenRecorder({ plainNote: "Projects.md" });
+
+      await executeOpenFolderPage({
+        folder: "Projects",
+        isRoot: false,
+        missingBehavior,
+        forceReadingMode: true,
+        sourcePath: "",
+        request: { intent: "explicit" },
+        effects: recorder.effects,
+      });
+
+      expect(recorder.opens).toEqual([
+        { kind: "file-free", folder: "Projects", newLeaf: false },
+      ]);
+      expect(recorder.createCount).toBe(0);
+    },
+  );
+
+  it("adds a block to the plain note only when the user asks to create one", () => {
+    expect(
+      resolveFolderPageBacking({
+        existing: null,
+        plainNote: true,
+        missingBehavior: "manual",
+        intent: "save",
+      }).kind,
+    ).toBe("create-markdown");
   });
 });

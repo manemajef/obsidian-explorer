@@ -16,9 +16,14 @@ export type MarkdownFolderPagePresentation = {
   forceReadingMode: boolean;
 };
 
+export type FolderNoteLookup<TFile> =
+  | { kind: "folder-note"; file: TFile }
+  | { kind: "plain-note"; file: TFile }
+  | { kind: "missing" };
+
 export type OpenFolderPageEffects<TFolder, TFile> = {
   openHomepage: (sourcePath: string, newLeaf: boolean) => Promise<void>;
-  findMarkdown: (folder: TFolder) => TFile | null;
+  findMarkdown: (folder: TFolder) => Promise<FolderNoteLookup<TFile>>;
   createMarkdown: (folder: TFolder) => Promise<TFile | null>;
   openMarkdown: (
     file: TFile,
@@ -42,8 +47,10 @@ export async function executeOpenFolderPage<TFolder, TFile>(input: {
     return;
   }
 
+  const lookup = await input.effects.findMarkdown(input.folder);
   const plan = resolveFolderPageBacking({
-    existing: input.effects.findMarkdown(input.folder),
+    existing: lookup.kind === "folder-note" ? lookup.file : null,
+    plainNote: lookup.kind === "plain-note",
     missingBehavior: input.missingBehavior,
     intent,
   });

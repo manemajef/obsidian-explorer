@@ -74,7 +74,10 @@ function findMarkdownBacking(
     input.location?.folder.path === input.folder.path && sourceFile;
   if (
     isBoundTarget &&
-    (isFolderNote(sourceFile) ||
+    (isFolderNote(
+      sourceFile,
+      input.app.metadataCache.getFileCache(sourceFile),
+    ) ||
       (input.folder.isRoot() &&
         sourceFile.path ===
           resolveHomePagePath(input.app, input.pluginSettings)))

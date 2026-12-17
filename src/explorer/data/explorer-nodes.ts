@@ -1,7 +1,7 @@
 import { App, getAllTags, TAbstractFile, TFile, TFolder } from "obsidian";
-import { isFolderNote } from "../domain/folder-note";
 import {
   getFolderNoteForFolder,
+  isFolderNoteFile,
   getFolderNotePath,
 } from "../vault/folder-note-file";
 import { getPreviewForNote, truncatePreview } from "../domain/get-preview";
@@ -64,7 +64,7 @@ export class ExplorerFileNode {
   }
 
   get isFolderNote(): boolean {
-    return isFolderNote(this.file);
+    return isFolderNoteFile(this.app, this.file);
   }
 
   get displayName(): string {
