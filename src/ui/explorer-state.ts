@@ -3,11 +3,21 @@ import { ExplorerModel } from "../explorer/model";
 import { buildExplorerListing } from "../explorer/domain/listing";
 import { ExplorerFileNode } from "../explorer/model";
 import { Platform } from "obsidian";
+import {
+  getViewPositionKey,
+  resolveRestoredCount,
+  resolveRestoredPage,
+  viewPositionMemory,
+} from "./view-position-memory";
 
 type PaginationKind = "classic" | "load-more" | "none";
 
 export function useExplorerState(model: ExplorerModel) {
   const { settings } = model;
+  const positionKey = getViewPositionKey({
+    folderPath: model.folder.path,
+    sourcePath: model.sourcePath,
+  });
 
   const sourceFiles = useMemo(
     // When folder buttons are hidden, folder notes join the file listing.
@@ -38,8 +48,18 @@ export function useExplorerState(model: ExplorerModel) {
       : settings.paginationStyle;
   const activeFiles = search.mode ? search.listing : browseListing;
   const effectivePageSize = getEffectivePageSize(settings);
-  const classic = useClassicPagination(activeFiles, effectivePageSize);
-  const loadMore = useIncrementalReveal(activeFiles, effectivePageSize);
+  // Search results are transient, so only browsing remembers its position.
+  const rememberKey = search.mode ? null : positionKey;
+  const classic = useClassicPagination(
+    activeFiles,
+    effectivePageSize,
+    rememberKey,
+  );
+  const loadMore = useIncrementalReveal(
+    activeFiles,
+    effectivePageSize,
+    rememberKey,
+  );
   const pagination =
     paginationKind == "classic"
       ? classic
@@ -59,6 +79,7 @@ export function useExplorerState(model: ExplorerModel) {
     setSearchQuery: search.setQuery,
     ...pagination,
     visibleFiles: pagination.visibleFiles,
+    positionKey,
   };
 }
 
@@ -142,13 +163,29 @@ function useSearchState(model: ExplorerModel) {
   return { mode, query, isLoading, listing, toggle, setQuery };
 }
 
-function useClassicPagination(files: ExplorerFileNode[], pageSize: number) {
+function useClassicPagination(
+  files: ExplorerFileNode[],
+  pageSize: number,
+  rememberKey: string | null,
+) {
   const size = Math.max(1, pageSize);
-  const [currentPage, setPage] = useState(0);
-  const fileSignature = useFileSignature(files);
   const totalPages = Math.max(1, Math.ceil(files.length / size));
+  const [currentPage, setPage] = useState(() =>
+    rememberKey
+      ? resolveRestoredPage(
+          viewPositionMemory.get(rememberKey)?.page,
+          totalPages,
+        )
+      : 0,
+  );
+  const fileSignature = useFileSignature(files);
 
-  useEffect(() => setPage(0), [fileSignature, size]);
+  useOnChange([fileSignature, size], () => setPage(0));
+  useEffect(() => {
+    if (rememberKey) {
+      viewPositionMemory.update(rememberKey, { page: currentPage });
+    }
+  }, [rememberKey, currentPage]);
   useEffect(() => {
     if (currentPage > 0 && currentPage >= totalPages) {
       setPage(Math.max(totalPages - 1, 0));
@@ -167,12 +204,28 @@ function useClassicPagination(files: ExplorerFileNode[], pageSize: number) {
   };
 }
 
-function useIncrementalReveal(files: ExplorerFileNode[], pageSize: number) {
+function useIncrementalReveal(
+  files: ExplorerFileNode[],
+  pageSize: number,
+  rememberKey: string | null,
+) {
   const size = Math.max(1, pageSize);
-  const [visibleCount, setVisibleCount] = useState(size);
+  const [visibleCount, setVisibleCount] = useState(() =>
+    rememberKey
+      ? resolveRestoredCount(
+          viewPositionMemory.get(rememberKey)?.revealedCount,
+          size,
+        )
+      : size,
+  );
   const fileSignature = useFileSignature(files);
 
-  useEffect(() => setVisibleCount(size), [fileSignature, size]);
+  useOnChange([fileSignature, size], () => setVisibleCount(size));
+  useEffect(() => {
+    if (rememberKey) {
+      viewPositionMemory.update(rememberKey, { revealedCount: visibleCount });
+    }
+  }, [rememberKey, visibleCount]);
 
   return {
     visibleFiles: files.slice(0, visibleCount),
@@ -201,4 +254,19 @@ function getEffectivePageSize(
 
 function useFileSignature(files: ExplorerFileNode[]): string {
   return useMemo(() => files.map((file) => file.path).join("\0"), [files]);
+}
+
+/**
+ * Run `reset` when any value changes after mount, but not on mount itself, so
+ * a restored page or revealed count survives the first render.
+ */
+function useOnChange(values: readonly unknown[], reset: () => void): void {
+  const previous = useRef(values);
+  useEffect(() => {
+    const changed = values.some(
+      (value, index) => !Object.is(value, previous.current[index]),
+    );
+    previous.current = values;
+    if (changed) reset();
+  });
 }

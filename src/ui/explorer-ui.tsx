@@ -3,6 +3,7 @@ import { BlockSettings, shouldDisplayNotes } from "../explorer/settings";
 import { ExplorerModel } from "../explorer/model";
 import { ExplorerFileNode } from "../explorer/model";
 import { useExplorerState } from "./explorer-state";
+import { useScrollMemory } from "./use-scroll-memory";
 import type { ContextMenuConfig } from "./context-menu";
 import { CardsView } from "./components/cards-view";
 import { ClassicPagination } from "./components/classic-pagination";
@@ -32,6 +33,8 @@ export function ExplorerUI(props: ExplorerUIProps): React.JSX.Element {
   const { app, settings } = model;
   const explorerState = useExplorerState(model);
   const listContainerRef = useRef<HTMLDivElement>(null);
+  const toolbarHostRef = useRef<HTMLDivElement>(null);
+  useScrollMemory(toolbarHostRef, explorerState.positionKey);
 
   const currentPage =
     explorerState.paginationKind === "classic" && explorerState.totalPages > 1
@@ -153,7 +156,9 @@ export function ExplorerUI(props: ExplorerUIProps): React.JSX.Element {
 
   return (
     <>
-      <div className="explorer-toolbar-host">{toolbar}</div>
+      <div className="explorer-toolbar-host" ref={toolbarHostRef}>
+        {toolbar}
+      </div>
       {showFolders && (
         <>
           <FolderButtons
