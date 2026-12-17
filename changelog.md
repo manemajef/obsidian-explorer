@@ -1,5 +1,12 @@
 # Explorer changelog
 
+## 1.5.9 (17-12-2026)
+
+- Folder notes: a note named like its folder now only counts as a folder note when it contains an `explorer` code block. Plain same-named notes no longer take over the folder; they open and list as normal notes.
+- Creating a folder note for a folder that already has a same-named note now adds the Explorer block and keeps your text instead of replacing the file.
+- Explorer remembers your scroll position and loaded pages for each folder during a session.
+- Simpler, softer folder button shadow in dark mode.
+
 ## 1.5.8 (26-10-2026)
 
 - Fixed folder-name clicks sometimes failing to open folder pages from the sidebar.
